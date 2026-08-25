@@ -20,7 +20,11 @@ mkdir -p "${BUNDLE_DIR}/Resources"
 echo "==> 拷贝二进制到 ${BUNDLE_DIR}/MacOS/"
 cp .build/release/${APP_NAME} "${BUNDLE_DIR}/MacOS/"
 
-# 4. 生成 Info.plist
+# 4. 拷贝应用图标到 Resources（图标来源于 Resources/AppIcon.icns）
+echo "==> 拷贝图标到 ${BUNDLE_DIR}/Resources/"
+cp Resources/AppIcon.icns "${BUNDLE_DIR}/Resources/AppIcon.icns"
+
+# 5. 生成 Info.plist
 echo "==> 生成 Info.plist"
 cat <<EOF > "${BUNDLE_DIR}/Info.plist"
 <?xml version="1.0" encoding="UTF-8"?>
@@ -37,6 +41,8 @@ cat <<EOF > "${BUNDLE_DIR}/Info.plist"
     <string>${APP_NAME}</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
     <key>CFBundleShortVersionString</key>
     <string>1.0</string>
     <key>CFBundleVersion</key>
@@ -53,7 +59,7 @@ cat <<EOF > "${BUNDLE_DIR}/Info.plist"
 </plist>
 EOF
 
-# 5. Ad-hoc 签名（Apple Silicon 直接运行所需）
+# 6. Ad-hoc 签名（Apple Silicon 直接运行所需）
 echo "==> Ad-hoc 签名"
 codesign --force --sign - "./dist/${APP_NAME}.app"
 
