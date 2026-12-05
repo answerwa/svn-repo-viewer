@@ -187,6 +187,9 @@ struct NodeRowView: View {
             Button("刷新此目录") { viewModel.forceRefresh(node.path) }
         } else {
             Button("预览内容（svn cat）") { viewModel.preview(node: node) }
+            Button("下载文件…") {
+                viewModel.download(path: node.path, fileName: node.name)
+            }
         }
     }
 }

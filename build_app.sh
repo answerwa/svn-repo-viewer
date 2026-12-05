@@ -13,6 +13,8 @@ swift build -c release
 # 2. 构建 .app 目录结构
 APP_NAME="SvnRepoViewer"
 BUNDLE_DIR="./dist/${APP_NAME}.app/Contents"
+echo "==> 清理旧的 ${APP_NAME}.app"
+rm -rf "./dist/${APP_NAME}.app"
 mkdir -p "${BUNDLE_DIR}/MacOS"
 mkdir -p "${BUNDLE_DIR}/Resources"
 

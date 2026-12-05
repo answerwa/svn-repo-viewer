@@ -98,18 +98,27 @@ final class SVNService: @unchecked Sendable {
 
     /// 读取指定路径的文件内容（UTF-8 文本）。
     func cat(path: String) throws -> String {
+        let data = try catData(path: path)
+        guard let text = String(data: data, encoding: .utf8) else {
+            throw SVNError.notTextFile
+        }
+        return text
+    }
+
+    /// 读取指定路径的原始内容，可选定 SVN revision，适用于下载二进制文件。
+    func catData(path: String, revision: Int? = nil) throws -> Data {
         guard Self.resolvedBinary != nil else { throw SVNError.svnNotFound }
         let url = buildURL(subPath: path)
-        let result = try runProcess(["--non-interactive", "cat", url])
+        var arguments = ["--non-interactive", "cat"]
+        if let revision { arguments += ["-r", "\(revision)"] }
+        arguments.append(url)
+        let result = try runProcess(arguments)
         guard result.status == 0 else {
             let msg = String(data: result.stderr, encoding: .utf8)?
                 .trimmingCharacters(in: .whitespacesAndNewlines) ?? "未知错误"
             throw SVNError.svnFailed(message: msg)
         }
-        guard let text = String(data: result.stdout, encoding: .utf8) else {
-            throw SVNError.notTextFile
-        }
-        return text
+        return result.stdout
     }
 
     // MARK: - 提交日志（Show Log）

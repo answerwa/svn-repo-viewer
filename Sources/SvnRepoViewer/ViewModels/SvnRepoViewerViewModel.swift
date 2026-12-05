@@ -362,12 +362,20 @@ final class SvnRepoViewerViewModel: ObservableObject {
     // MARK: - 预览（svn cat）
 
     func preview(node: SVNNode) {
-        guard !node.isDirectory, let service = svnService else { return }
-        previewFileName = node.name
+        preview(path: node.path, fileName: node.name)
+    }
+
+    /// 预览指定路径，可选定提交版本。
+    func preview(path: String, fileName: String, revision: Int? = nil) {
+        guard let service = svnService else { return }
+        previewFileName = fileName
 
         let task = Task.detached(priority: .userInitiated) { () -> Result<String, Error> in
             do {
-                var text = try service.cat(path: node.path)
+                let data = try service.catData(path: path, revision: revision)
+                guard var text = String(data: data, encoding: .utf8) else {
+                    throw SVNError.notTextFile
+                }
                 let limit = 500_000
                 if text.count > limit {
                     text = String(text.prefix(limit)) + "\n\n…（内容过长，仅显示前 500KB）"
@@ -383,6 +391,30 @@ final class SvnRepoViewerViewModel: ObservableObject {
             case .success(let text):
                 self?.previewText = text
                 self?.isShowingPreview = true
+            case .failure(let error):
+                self?.errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    /// 下载指定路径的原始内容并弹出保存面板。
+    func download(path: String, fileName: String, revision: Int? = nil) {
+        guard let service = svnService else { return }
+        let task = Task.detached(priority: .userInitiated) {
+            () -> Result<Data, Error> in
+            do { return .success(try service.catData(path: path, revision: revision)) }
+            catch { return .failure(error) }
+        }
+
+        Task { @MainActor [weak self] in
+            switch await task.value {
+            case .success(let data):
+                let panel = NSSavePanel()
+                panel.nameFieldStringValue = fileName
+                panel.canCreateDirectories = true
+                guard panel.runModal() == .OK, let url = panel.url else { return }
+                do { try data.write(to: url, options: .atomic) }
+                catch { self?.errorMessage = error.localizedDescription }
             case .failure(let error):
                 self?.errorMessage = error.localizedDescription
             }

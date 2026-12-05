@@ -195,6 +195,15 @@ struct LogWindowView: View {
                                     .contentShape(Rectangle())
                                     .onTapGesture { selectedChangePath = path }
                                     .contextMenu {
+                                        if path.kind == "file" {
+                                            Button("预览文件（此版本）") {
+                                                viewModel.preview(path: path.path, fileName: URL(fileURLWithPath: path.path).lastPathComponent, revision: entry.revision)
+                                            }
+                                            Button("下载文件…") {
+                                                viewModel.download(path: path.path, fileName: URL(fileURLWithPath: path.path).lastPathComponent, revision: entry.revision)
+                                            }
+                                            Divider()
+                                        }
                                         Button("复制 URL") {
                                             viewModel.copyURL(path: path.path, withRevision: nil)
                                         }
